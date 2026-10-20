@@ -2288,7 +2288,7 @@ def dispatch_command(cmd: str) -> None:
             print("Usage: graphify hook [install|uninstall|status]", file=sys.stderr)
             sys.exit(1)
     elif cmd == "query":
-        _query_usage = "Usage: graphify query \"<question>\" [--dfs] [--no-doc-demotion] [--context C] [--seed X] [--no-tests] [--exclude REGEX] [--budget N] [--depth N] [--graph path]"
+        _query_usage = "Usage: graphify query \"<question>\" [--dfs] [--no-doc-demotion] [--context C] [--seed X] [--no-tests] [--exclude REGEX] [--budget N] [--depth N] [--graph path] [--rationale]"
         if len(sys.argv) < 3:
             print(_query_usage, file=sys.stderr)
             sys.exit(1)
@@ -2319,6 +2319,7 @@ def dispatch_command(cmd: str) -> None:
         seeds: list[str] = []
         exclusions: list[re.Pattern[str]] = []
         no_tests = False
+        include_rationale = False
         args = sys.argv[3:]
         i = 0
         while i < len(args):
@@ -2395,6 +2396,9 @@ def dispatch_command(cmd: str) -> None:
                 i += 2
             elif args[i].startswith("--graph="):
                 graph_path = args[i].split("=", 1)[1]
+                i += 1
+            elif args[i] == "--rationale":
+                include_rationale = True
                 i += 1
             else:
                 i += 1
@@ -2492,6 +2496,7 @@ def dispatch_command(cmd: str) -> None:
             seeds=seeds or None,
             seed_root=graph_root,
             demote_docs=effective_demote_docs,
+            include_rationale=include_rationale,
         )
         querylog.log_query(
             kind="query",
@@ -3080,7 +3085,7 @@ def dispatch_command(cmd: str) -> None:
         _touch_query_stamp(gp)
 
     elif cmd == "explain":
-        _explain_usage = 'Usage: graphify explain "<node>" [--all] [--graph path]'
+        _explain_usage = 'Usage: graphify explain "<node>" [--all] [--graph path] [--rationale]'
         if len(sys.argv) < 3:
             print(_explain_usage, file=sys.stderr)
             sys.exit(1)
@@ -3095,13 +3100,22 @@ def dispatch_command(cmd: str) -> None:
 
         label = sys.argv[2]
         graph_path = _default_graph_path()
+        include_rationale = False
         args = sys.argv[3:]
         show_all = "--all" in args
-        for i, a in enumerate(args):
-            if a == "--graph" and i + 1 < len(args):
+        i = 0
+        while i < len(args):
+            if args[i] == "--graph" and i + 1 < len(args):
                 graph_path = args[i + 1]
-            elif a.startswith("--graph="):
-                graph_path = a.split("=", 1)[1]
+                i += 2
+            elif args[i].startswith("--graph="):
+                graph_path = args[i].split("=", 1)[1]
+                i += 1
+            elif args[i] == "--rationale":
+                include_rationale = True
+                i += 1
+            else:
+                i += 1
         gp = Path(graph_path).resolve()
         G = _load_cli_graph(gp)
         nid, refusal = _resolve_single_node(G, label)
@@ -3118,6 +3132,15 @@ def dispatch_command(cmd: str) -> None:
         if d.get("warning"):
             print(f"  warning: {d['warning']}")
         print(f"  Community: {d.get('community_name') or d.get('community', '')}")
+        if include_rationale:
+            from graphify.security import sanitize_rationale, indent_continuation, MAX_DETAIL_RATIONALE_CHARS
+            rat = sanitize_rationale(
+                d.get("rationale"),
+                single_line=False,
+                max_chars=MAX_DETAIL_RATIONALE_CHARS,
+            )
+            if rat:
+                print("  Rationale: " + indent_continuation(rat))
         # Work-memory overlay: a derived experiential hint from `graphify reflect`,
         # merged in display-only from the .graphify_learning.json sidecar next to
         # graph.json. No line when the node has no overlay entry.
