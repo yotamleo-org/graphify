@@ -180,7 +180,7 @@ constraint-dependencies = [
     # filelock: floor at the fix for the CVE-2026-1443xx batch.
     "filelock>=4.3.0",
     "fsspec>=2026.6.0",
-    "mcp>=1.30.0,<2",
+    "mcp>=1.30.0,<3",
     "pyjwt>=2.15.0",
     "pypdf>=6.21.4",
     "soupsieve>=2.8.4",
