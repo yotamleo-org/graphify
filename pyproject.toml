@@ -172,7 +172,7 @@ dev = [
 ]
 
 [tool.uv]
-environments = ["python_full_version >= '3.11' and sys_platform != 'emscripten'"]
+environments = ["python_full_version >= '3.11.5' and sys_platform != 'emscripten'"]
 # Security floors for transitive dependencies, including optional extras.
 constraint-dependencies = [
     "anyio>=4.14.2",
@@ -183,7 +183,7 @@ constraint-dependencies = [
     "mcp>=1.30.0,<3",
     "pyjwt>=2.15.0",
     "pypdf>=6.21.4",
-    "soupsieve>=2.8.4",
+    "soupsieve>=4.0.0",
     "urllib3>=2.8.0",
 ]
 # Install via: uv tool install graphifyy
