@@ -1699,7 +1699,11 @@ def _subgraph_to_text(G: nx.Graph, nodes: set[str], edges: list[tuple], token_bu
     # all but the first few dozen; on the 70k-node grafana graph that was most of
     # a warm query. The node-count guard mirrors the other per-graph caches.
     n_nodes = G.number_of_nodes()
-    cached_lines = G.graph.get("_node_line_cache")
+    # The rationale (WHY) variant of a line differs from the plain one, so it gets
+    # its own slot: one cache shared by both would hand a plain line to an
+    # include_rationale query, or the reverse.
+    cache_key = "_node_line_cache_why" if include_rationale else "_node_line_cache"
+    cached_lines = G.graph.get(cache_key)
     # Keyed to the overlay object as well: the sidecar is attached to G.graph
     # after load (and tests reassign it), so a line rendered with no overlay must
     # not be reused once one appears.
@@ -1711,7 +1715,7 @@ def _subgraph_to_text(G: nx.Graph, nodes: set[str], edges: list[tuple], token_bu
         line_cache = cached_lines[2]
     else:
         line_cache = {}
-        G.graph["_node_line_cache"] = (n_nodes, overlay, line_cache)
+        G.graph[cache_key] = (n_nodes, overlay, line_cache)
 
     def _node_line(nid: str) -> str:
         cached = line_cache.get(nid)
