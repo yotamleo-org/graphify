@@ -15,7 +15,7 @@ FIRST_FIXED = {
     "cryptography": "50.0.0",
     "pypdf": "6.21.4",
     "soupsieve": "4.0.0",
-    "filelock": "4.2.1",
+    "filelock": "4.3.0",
 }
 
 
