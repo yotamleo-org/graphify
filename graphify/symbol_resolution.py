@@ -861,6 +861,16 @@ def resolve_bash_source_edges(
     )
     path_by_index = [Path(p).resolve() for p in paths]
     file_nid_by_path = {p: _file_node_id_for_path(p, root) for p in path_by_index}  # resolved paths only
+    # An incremental run parses only the changed files: a `source` of an
+    # unchanged script must still find that script among the context nodes.
+    for sf in {
+        n.get("source_file") for n in context_nodes or ()
+        if isinstance(n, dict) and isinstance(n.get("metadata"), dict)
+        and n["metadata"].get("language") == "bash"
+    }:
+        if isinstance(sf, str) and sf:
+            ctx_path = Path(sf) if os.path.isabs(sf) else resolved_root / sf
+            file_nid_by_path.setdefault(ctx_path.resolve(), _context_file_nid(sf, root))
     str_path_by_nid = {file_nid_by_path[p]: str(p) for p in path_by_index}
     bash_file_nids: set[str] = set(file_nid_by_path.values())
 
