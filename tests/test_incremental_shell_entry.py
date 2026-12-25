@@ -42,6 +42,25 @@ def test_one_changed_script_is_the_only_one_extracted(tmp_path: Path) -> None:
     assert "0/1 files served from cache" in _update(project)
 
 
+def test_an_edited_script_keeps_its_calls_into_an_unchanged_library(tmp_path: Path) -> None:
+    project = tmp_path / "proj"
+    (project / "lib").mkdir(parents=True)
+    (project / "cr").mkdir()
+    (project / "lib" / "tmp.sh").write_text(
+        "#!/usr/bin/env bash\nscratch_root() { echo /x; }\n", encoding="utf-8"
+    )
+    (project / "cr" / "t.sh").write_text(
+        '#!/usr/bin/env bash\nDIR="$(cd "$(dirname "$0")" && pwd)"\n'
+        '. "$DIR/../lib/tmp.sh"\nroot="$(scratch_root)"\n',
+        encoding="utf-8",
+    )
+    _update(project)
+    full = _shape(project)
+    _touch(project / "cr" / "t.sh")
+    assert "0/1 files served from cache" in _update(project)
+    assert _shape(project) == full
+
+
 def test_scripts_that_really_share_an_id_are_still_extracted_together(tmp_path: Path) -> None:
     project = tmp_path / "proj"
     _write(project, ["run.sh", "run.bash", "other.sh"])
