@@ -390,7 +390,11 @@ def _id_collision_partners(
             prefixes[source] = None if rel is None else make_id(rel.as_posix()) + "_"
         prefix = prefixes[source]
         if prefix is not None and nid.startswith(prefix) and len(nid) > len(prefix):
-            salted.append((source, nid[len(prefix):]))
+            # A salted id's tail is a normalised id, which never starts with "_".
+            # A script's own ``<file id>__entry`` node does: it is not salted, and
+            # reading it as the id ``_entry`` joined every script to every other.
+            if nid[len(prefix)] != "_":
+                salted.append((source, nid[len(prefix):]))
 
     group = {Path(os.path.abspath(p)).as_posix() for p in targets} | set(deleted)
     stems = {_file_node_id(r) for r in map(_rel, group) if r is not None}
